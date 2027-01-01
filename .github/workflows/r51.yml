@@ -10,17 +10,20 @@ on:
         default: "40"
       budget:
         description: seconds budget
-        default: "3150"
+        default: "3000"
       sleep:
         description: min seconds per attempt
-        default: "0.2"
+        default: "0"
+      conc:
+        description: concurrent connections
+        default: "16"
       tag:
         description: run tag
-        default: "cal"
+        default: "run"
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: env
@@ -36,8 +39,9 @@ jobs:
           COUNT: ${{ inputs.count }}
           BUDGET_SEC: ${{ inputs.budget }}
           SLEEP: ${{ inputs.sleep }}
+          CONC: ${{ inputs.conc }}
           RUN_TAG: ${{ inputs.tag }}
         run: |
           set -o pipefail
-          python3 scripts/probe.py 2>&1 | tee /tmp/r51.log
+          python3 scripts/probe_par.py 2>&1 | tee /tmp/r51.log
           echo "=== R51 log lines: $(wc -l < /tmp/r51.log) ==="
