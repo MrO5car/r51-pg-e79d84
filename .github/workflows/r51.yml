@@ -1,0 +1,43 @@
+name: r51probe
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: start index in schedule
+        default: "0"
+      count:
+        description: attempts
+        default: "40"
+      budget:
+        description: seconds budget
+        default: "3150"
+      sleep:
+        description: min seconds per attempt
+        default: "0.2"
+      tag:
+        description: run tag
+        default: "cal"
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: env
+        run: |
+          echo "runner_ip=$(curl -s -m 10 https://api.ipify.org || true)"
+          getent hosts sayfi-db.postgres.database.azure.com || true
+          python3 --version; (psql --version || true)
+      - name: deps
+        run: python3 -m pip install --quiet psycopg2-binary
+      - name: probe
+        env:
+          START: ${{ inputs.start }}
+          COUNT: ${{ inputs.count }}
+          BUDGET_SEC: ${{ inputs.budget }}
+          SLEEP: ${{ inputs.sleep }}
+          RUN_TAG: ${{ inputs.tag }}
+        run: |
+          set -o pipefail
+          python3 scripts/probe.py 2>&1 | tee /tmp/r51.log
+          echo "=== R51 log lines: $(wc -l < /tmp/r51.log) ==="
